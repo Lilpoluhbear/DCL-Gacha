@@ -111,6 +111,8 @@ input[type=search] { flex: 1; min-width: 160px; }
 .r-epic { --c: var(--epic); }
 .r-legendary { --c: var(--legendary); }
 .r-mythic { --c: var(--mythic); }
+.r-apex { --c: #00e5ff; }
+.card.r-apex { border-image: linear-gradient(135deg, #00e5ff, #ff4dff, #ffe14d) 1; box-shadow: 0 0 26px -2px #00e5ff99; }
 @keyframes pop { from { transform: scale(.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
 .list .item {

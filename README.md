@@ -4,7 +4,8 @@
 
 ## Features
 - Free packs: 1 pack every 10 minutes, hold up to 10, open one or all at once
-- Rarities: Common, Rare, Epic, Legendary, Mythic
+- Rarities set automatically by list position: #1 Apex, #2-5 Mythic, #6-25 Legendary, #26-35 Epic, #36-50 Rare, #51+ Common
+- Live sync: the site re-checks the challenge list every minute (set the data URL in `config.js`)
 - Inventory (with search + rarity filter) and a full Collection view
 - Admin panel (unlocked with the admin code):
   - Show / hide / copy the admin code

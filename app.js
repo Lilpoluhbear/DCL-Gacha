@@ -11,10 +11,22 @@
     rare:      { label: 'Rare',      weight: 28 },
     epic:      { label: 'Epic',      weight: 12 },
     legendary: { label: 'Legendary', weight: 4.5 },
-    mythic:    { label: 'Mythic',    weight: 0.5 }
+    mythic:    { label: 'Mythic',    weight: 0.5 },
+    apex:      { label: 'Apex',      weight: 0.1 }
   };
 
-  const K = { save: 'dcl_gacha_save', custom: 'dcl_gacha_custom', code: 'dcl_gacha_admin_code' };
+  // Rarity is ALWAYS decided by list position, so it can never drift:
+  // #1 Apex, #2-5 Mythic, #6-25 Legendary, #26-35 Epic, #36-50 Rare, #51+ Common.
+  function rarityForRank(rank) {
+    if (rank === 1) return 'apex';
+    if (rank <= 5) return 'mythic';
+    if (rank <= 25) return 'legendary';
+    if (rank <= 35) return 'epic';
+    if (rank <= 50) return 'rare';
+    return 'common';
+  }
+
+  const K = { save: 'dcl_gacha_save', custom: 'dcl_gacha_custom', code: 'dcl_gacha_admin_code', synced: 'dcl_gacha_synced', syncTime: 'dcl_gacha_sync_time' };
   const $ = (id) => document.getElementById(id);
 
   // ---------- storage ----------
@@ -28,7 +40,9 @@
   let isAdmin = false;
 
   const persist = () => store(K.save, save);
-  const levels = () => [...window.DEFAULT_LEVELS, ...custom];
+  let synced = load(K.synced, []);
+  const withRarity = (l) => ({ ...l, rarity: l.rank > 0 ? rarityForRank(l.rank) : (RARITIES[l.rarity] ? l.rarity : 'common') });
+  const levels = () => [...(synced.length ? synced : window.DEFAULT_LEVELS), ...custom].map(withRarity);
   const byId = (id) => levels().find((l) => l.id === id);
 
   // ---------- helpers ----------
@@ -367,6 +381,56 @@
     URL.revokeObjectURL(a.href);
   };
 
+  // ---------- live sync with the challenge list ----------
+  const CFG = Object.assign({ url: '', refreshSeconds: 60, skipLegacy: true }, window.LIST_CONFIG || {});
+  const pick = (o, keys) => { for (const k of keys) if (o[k] !== undefined && o[k] !== null && o[k] !== '') return o[k]; return ''; };
+  const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const text = (v) => (Array.isArray(v) ? v.map((x) => (typeof x === 'object' ? pick(x, ['name', 'username']) : x)).join(', ') : typeof v === 'object' && v ? pick(v, ['name', 'username']) : String(v || ''));
+
+  function normalize(data) {
+    const arr = Array.isArray(data) ? data : pick(data || {}, ['levels', 'list', 'data', 'items', 'results']);
+    if (!Array.isArray(arr)) return [];
+    const out = [], seen = {};
+    arr.forEach((it, i) => {
+      if (!it || typeof it !== 'object') return;
+      if (CFG.skipLegacy && (it.legacy === true || /legacy/i.test(String(it.list || it.type || it.category || it.tab || '')))) return;
+      const name = text(pick(it, ['name', 'level', 'levelName', 'level_name', 'title'])).trim();
+      if (!name) return;
+      const rank = parseInt(pick(it, ['rank', 'position', 'placement', 'place', 'pos'])) || i + 1;
+      let id = 'L-' + (slug(name) || rank);
+      if (seen[id]) id += '-' + rank;
+      seen[id] = 1;
+      const imgSrc = pick(it, ['thumbnail', 'thumb', 'image', 'img', 'cover', 'video', 'videoUrl', 'video_url', 'verification', 'verificationVideo', 'showcase', 'youtube']);
+      out.push({
+        id, name, rank,
+        creator: text(pick(it, ['creator', 'creators', 'publisher', 'author', 'verifier', 'verifiedBy'])),
+        levelId: text(pick(it, ['levelId', 'level_id', 'gdId', 'ingame_id', 'ingameId'])),
+        img: safeUrl(String(imgSrc))
+      });
+    });
+    return out;
+  }
+
+  const setSync = (msg) => document.querySelectorAll('.syncStatus').forEach((e) => (e.textContent = msg));
+  async function syncList() {
+    if (!CFG.url) return setSync('Using the built-in level list (no live list URL set in config.js yet).');
+    try {
+      const res = await fetch(CFG.url, { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const list = normalize(await res.json());
+      if (!list.length) throw new Error('no levels found in the data');
+      const changed = JSON.stringify(list) !== JSON.stringify(synced);
+      synced = list;
+      store(K.synced, list);
+      store(K.syncTime, Date.now());
+      if (changed) renderAll();
+      setSync(`Live from the challenge list: ${list.length} levels, checked ${new Date().toLocaleTimeString()}.`);
+    } catch (e) {
+      setSync(`Could not reach the challenge list (${e.message}). Showing the last saved copy.`);
+    }
+  }
+  $('syncNow').onclick = async () => { await syncList(); toast('Sync checked'); };
+
   // ---------- init ----------
   async function init() {
     fillRaritySelect($('invRarity'), true);
@@ -376,6 +440,9 @@
     if (saved && (await tryLogin(saved))) { /* auto login */ }
     renderAll();
     setInterval(() => { if (!document.hidden) renderPull(); }, 1000);
+    syncList();
+    setInterval(() => { if (!document.hidden) syncList(); }, Math.max(15, CFG.refreshSeconds) * 1000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) syncList(); });
   }
   init();
 })();

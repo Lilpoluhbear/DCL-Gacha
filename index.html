@@ -67,6 +67,7 @@
           <h2>Collection</h2>
           <span class="muted" id="colStats"></span>
         </div>
+        <p class="muted small syncStatus"></p>
         <div class="row">
           <input id="colSearch" type="search" placeholder="Search all levels…" />
           <select id="colRarity"></select>
@@ -109,7 +110,7 @@
           <label>Level name <input id="lvName" required maxlength="60" /></label>
           <label>Creator / Verifier <input id="lvCreator" maxlength="60" /></label>
           <label>List position (#) <input id="lvRank" type="number" min="1" /></label>
-          <label>Rarity <select id="lvRarity"></select></label>
+          <label>Rarity (ignored if you set a list position: rarity follows rank) <select id="lvRarity"></select></label>
           <label>Thumbnail URL (image link or YouTube link) <input id="lvImg" type="url" placeholder="https://…" /></label>
           <label>…or upload a thumbnail from your device <input id="lvFile" type="file" accept="image/*" /></label>
           <div id="lvPreview" class="preview hidden"><img id="lvPreviewImg" alt="Thumbnail preview" /></div>
@@ -125,6 +126,7 @@
           <b>Export data.js</b>, replace <code>data.js</code> in your GitHub repo with the downloaded file and commit it.
         </p>
         <div class="row">
+          <button id="syncNow" class="ghost">Sync with list now</button>
           <button id="exportData" class="primary">Export data.js</button>
           <button id="resetCustom" class="danger">Remove all my added cards</button>
         </div>
@@ -155,6 +157,7 @@
     Unofficial fan-made project. Not affiliated with Geometry Dash, RobTop Games or any challenge list.
   </footer>
 
+  <script src="config.js"></script>
   <script src="data.js"></script>
   <script src="app.js"></script>
 </body>
