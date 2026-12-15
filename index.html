@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DCL Gacha</title>
+  <meta name="description" content="Ducty Challenge List Gacha - an unofficial fan-made card collecting game for challenge list levels." />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">🎴</span>
+      <div>
+        <h1>DCL Gacha</h1>
+        <small>Ducty Challenge List Gacha</small>
+      </div>
+    </div>
+    <nav id="nav">
+      <button class="tab active" data-view="pull">Pull</button>
+      <button class="tab" data-view="inventory">Inventory</button>
+      <button class="tab" data-view="collection">Collection</button>
+      <button class="tab admin-only hidden" data-view="admin">Admin</button>
+    </nav>
+    <div class="right">
+      <div class="coins" title="Packs (1 every 10 minutes, max 10)">📦 <span id="packs">0</span>/10</div>
+      <button id="loginBtn" class="ghost">Admin login</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- PULL -->
+    <section id="view-pull" class="view active">
+      <div class="panel center">
+        <h2>Open a pack</h2>
+        <p class="muted">You get <b>1 free pack every 10 minutes</b> and can hold up to <b>10</b>.</p>
+        <div class="bigpacks">📦 <span id="packsBig">0</span> / 10</div>
+        <div class="row">
+          <button id="pull1" class="primary">Open 1 pack</button>
+          <button id="pull10" class="primary">Open all packs</button>
+        </div>
+        <p id="packTimer" class="muted small"></p>
+        <div id="odds" class="odds"></div>
+      </div>
+      <div id="pullResults" class="grid"></div>
+    </section>
+
+    <!-- INVENTORY -->
+    <section id="view-inventory" class="view">
+      <div class="panel">
+        <div class="row between">
+          <h2>Your inventory</h2>
+          <span class="muted" id="invStats"></span>
+        </div>
+        <div class="row">
+          <input id="invSearch" type="search" placeholder="Search your cards…" />
+          <select id="invRarity"></select>
+        </div>
+      </div>
+      <div id="invGrid" class="grid"></div>
+    </section>
+
+    <!-- COLLECTION -->
+    <section id="view-collection" class="view">
+      <div class="panel">
+        <div class="row between">
+          <h2>Collection</h2>
+          <span class="muted" id="colStats"></span>
+        </div>
+        <div class="row">
+          <input id="colSearch" type="search" placeholder="Search all levels…" />
+          <select id="colRarity"></select>
+        </div>
+      </div>
+      <div id="colGrid" class="grid"></div>
+    </section>
+
+    <!-- ADMIN -->
+    <section id="view-admin" class="view">
+      <div class="panel">
+        <h2>Admin code</h2>
+        <p class="muted small">Only you can see this. Share it only with people you trust as admins.</p>
+        <div class="row">
+          <input id="codeField" type="password" readonly />
+          <button id="toggleCode" class="ghost">Show</button>
+          <button id="copyCode" class="ghost">Copy</button>
+        </div>
+        <p id="copyMsg" class="muted small"></p>
+      </div>
+
+      <div class="panel">
+        <h2>Give / remove cards (your inventory)</h2>
+        <div class="row">
+          <select id="adminCard"></select>
+          <input id="adminQty" type="number" min="1" value="1" />
+          <button id="adminGive" class="primary">Give</button>
+          <button id="adminTake" class="danger">Remove</button>
+        </div>
+        <div class="row">
+          <button id="adminCoins" class="ghost">Refill packs to 10</button>
+          <button id="adminPlusPack" class="ghost">+10 extra packs</button>
+          <button id="adminClearInv" class="danger">Clear entire inventory</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Add a level card</h2>
+        <form id="levelForm" class="form">
+          <label>Level name <input id="lvName" required maxlength="60" /></label>
+          <label>Creator / Verifier <input id="lvCreator" maxlength="60" /></label>
+          <label>List position (#) <input id="lvRank" type="number" min="1" /></label>
+          <label>Rarity <select id="lvRarity"></select></label>
+          <label>Thumbnail URL (image link or YouTube link) <input id="lvImg" type="url" placeholder="https://…" /></label>
+          <label>…or upload a thumbnail from your device <input id="lvFile" type="file" accept="image/*" /></label>
+          <div id="lvPreview" class="preview hidden"><img id="lvPreviewImg" alt="Thumbnail preview" /></div>
+          <label>Level ID (optional) <input id="lvId" maxlength="20" /></label>
+          <button class="primary" type="submit">Add level card</button>
+        </form>
+      </div>
+
+      <div class="panel">
+        <h2>Manage level cards</h2>
+        <p class="muted small">
+          New cards are saved in this browser. To make them show up for everyone, click
+          <b>Export data.js</b>, replace <code>data.js</code> in your GitHub repo with the downloaded file and commit it.
+        </p>
+        <div class="row">
+          <button id="exportData" class="primary">Export data.js</button>
+          <button id="resetCustom" class="danger">Remove all my added cards</button>
+        </div>
+        <div id="adminLevels" class="list"></div>
+      </div>
+
+      <div class="panel">
+        <button id="logoutBtn" class="danger">Log out of admin</button>
+      </div>
+    </section>
+  </main>
+
+  <div id="modal" class="modal hidden">
+    <div class="modal-box">
+      <h3>Admin login</h3>
+      <input id="loginCode" type="password" placeholder="Enter admin code" autocomplete="off" />
+      <p id="loginMsg" class="muted small"></p>
+      <div class="row">
+        <button id="loginSubmit" class="primary">Log in</button>
+        <button id="loginCancel" class="ghost">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <footer>
+    Unofficial fan-made project. Not affiliated with Geometry Dash, RobTop Games or any challenge list.
+  </footer>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
