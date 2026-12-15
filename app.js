@@ -387,8 +387,25 @@
   const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const text = (v) => (Array.isArray(v) ? v.map((x) => (typeof x === 'object' ? pick(x, ['name', 'username']) : x)).join(', ') : typeof v === 'object' && v ? pick(v, ['name', 'username']) : String(v || ''));
 
+  // Supabase key/value rows look like [{ "value": ... }]; the value may be a JSON string.
+  function unwrap(data) {
+    if (Array.isArray(data) && data.length && data[0] && typeof data[0] === 'object' && 'value' in data[0] && !('name' in data[0])) data = data[0].value;
+    if (typeof data === 'string') { try { data = JSON.parse(data); } catch { /* leave as is */ } }
+    return data;
+  }
+
   function normalize(data) {
-    const arr = Array.isArray(data) ? data : pick(data || {}, ['levels', 'list', 'data', 'items', 'results']);
+    data = unwrap(data);
+    let arr;
+    if (Array.isArray(data)) arr = data;
+    else if (data && typeof data === 'object') {
+      arr = pick(data, ['levels', 'list', 'data', 'items', 'results']);
+      if (!Array.isArray(arr)) {
+        // Lists split into tabs: main first, then extended (legacy is skipped by default).
+        arr = [];
+        ['main', 'extended', ...(CFG.skipLegacy ? [] : ['legacy'])].forEach((k) => { if (Array.isArray(data[k])) arr = arr.concat(data[k]); });
+      }
+    }
     if (!Array.isArray(arr)) return [];
     const out = [], seen = {};
     arr.forEach((it, i) => {
@@ -415,7 +432,8 @@
   async function syncList() {
     if (!CFG.url) return setSync('Using the built-in level list (no live list URL set in config.js yet).');
     try {
-      const res = await fetch(CFG.url, { cache: 'no-store' });
+      const headers = CFG.apikey ? { apikey: CFG.apikey, Authorization: 'Bearer ' + CFG.apikey } : {};
+      const res = await fetch(CFG.url, { cache: 'no-store', headers });
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const list = normalize(await res.json());
       if (!list.length) throw new Error('no levels found in the data');
